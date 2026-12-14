@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+  <meta name="theme-color" content="#0a2666">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cờ Đỏ VLUTE">
+  <meta name="application-name" content="Cờ Đỏ VLUTE">
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' rx='44' fill='%230a2666'/%3E%3Ccircle cx='100' cy='100' r='86' fill='%23ffffff' stroke='%23e11d48' stroke-width='5'/%3E%3Cpolygon points='100,45 152,97 100,149 48,97' fill='%2316a34a'/%3E%3Cpath d='M100,48 C91,59 92,69 100,74 C108,69 109,59 100,48 Z' fill='%23ef4444'/%3E%3Cpath d='M26,152 Q100,135 174,152 L166,174 Q100,157 34,174 Z' fill='%230284c7'/%3E%3Ctext x='100' y='165' fill='%23ffffff' font-size='16' font-weight='900' text-anchor='middle' font-family='Arial,sans-serif'%3EC%E1%BB%9C %C4%90%E1%BB%8E%3C/text%3E%3C/svg%3E">
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="">
+  <link id="appManifestLink" rel="manifest" href="">
+  <title>Cờ Đỏ VLUTE — Ứng Dụng Ghi Nhận Vi Phạm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #103c94;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 88% 12%, rgba(220, 38, 38, 0.16) 0%, transparent 42%),
+        linear-gradient(155deg, #0b2c75 0%, #1652c2 50%, #0d3385 100%);
+      background-attachment: fixed;
+    }
+    .vlute-header-bg {
+      background: linear-gradient(95deg, #071b4a 0%, #103c94 55%, #0a2666 100%);
+      border-bottom: 2px solid #facc15;
+    }
+    @keyframes pulse-border {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
+    }
+    .pulse-alert {
+      animation: pulse-border 2s infinite;
+    }
+    @keyframes splashFadeOut {
+      0% { opacity: 1; transform: scale(1); }
+      75% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.03); pointer-events: none; visibility: hidden; }
+    }
+    .app-splash-overlay {
+      animation: splashFadeOut 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen pb-20">
+  <!-- Màn hình khởi động App Đội Cờ Đỏ VLUTE tích hợp Canvas -->
+  <div id="appSplashScreen" class="app-splash-overlay fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-[#071b4a] via-[#103c94] to-[#0a2666] text-white px-6">
+    <div class="w-24 h-24 rounded-3xl bg-white p-1.5 shadow-2xl border-2 border-yellow-300 flex items-center justify-center mb-4">
+      <canvas id="splashLogoCanvas" width="192" height="192" class="w-full h-full rounded-2xl"></canvas>
+    </div>
+    <span class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wider bg-red-600 text-white uppercase shadow-md mb-1.5">
+      ĐỘI CỜ ĐỎ VLUTE
+    </span>
+    <p class="text-sm font-bold text-yellow-300 tracking-wide">THANH NIÊN XUNG KÍCH</p>
+    <p class="text-xs text-blue-200 mt-1">Đang khởi động ứng dụng ghi nhận vi phạm...</p>
+  </div>
+
+  <!-- Thanh đầu trang Đội Cờ Đỏ VLUTE (mặc định thu gọn gọn gàng) -->
+  <header class="vlute-header-bg text-white sticky top-0 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+      <!-- Hàng chính luôn hiển thị -->
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <!-- Logo Đội Cờ Đỏ VLUTE vẽ trực tiếp trên HTML5 Canvas -->
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-white border-2 border-yellow-300 flex items-center justify-center shadow-md shrink-0 overflow-hidden p-0.5">
+            <canvas id="headerLogoCanvas" width="128" height="128" class="w-full h-full rounded-xl" aria-label="Logo Đội Cờ Đỏ VLUTE"></canvas>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold tracking-wide bg-red-600 text-white uppercase shadow-xs">
+                <i data-lucide="flag" class="w-3 h-3 text-yellow-300"></i>
+                <span>ĐỘI CỜ ĐỎ VLUTE</span>
+              </span>
+              <span class="hidden md:inline-flex items-center text-[11px] font-bold text-yellow-300 tracking-wider uppercase">
+                &bull; THANH NIÊN XUNG KÍCH
+              </span>
+              <span id="gsheetBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Trực tuyến</span>
+              </span>
+            </div>
+            <h1 class="text-sm sm:text-lg font-extrabold text-white leading-tight truncate mt-0.5">
+              Phiếu Ghi Nhận Sinh Viên Vi Phạm
+            </h1>
+          </div>
+        </div>
+
+        <!-- Cụm nút bên phải thanh đầu trang -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btnToggleHeader" type="button" aria-expanded="false"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-yellow-200 bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg transition">
+            <i id="toggleHeaderIcon" data-lucide="chevron-down" class="w-4 h-4"></i>
+            <span id="toggleHeaderText">Mở rộng</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Phần mở rộng mặc định ẩn (chỉ hiện khi bấm Mở rộng) -->
+      <div id="headerCollapsibleBody" class="hidden mt-3 pt-3 border-t border-white/15 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <p class="text-xs text-blue-100/90">
+          Thanh niên xung kích &bull; Tự động chuyển lên Google Bảng tính &bull; Cảnh báo không vượt <span class="font-bold text-yellow-300 underline decoration-red-400">3 lần vi phạm</span>
+        </p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnSyncFromSheet" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600/80 border border-blue-300/40 rounded-lg hover:bg-blue-500 transition shadow-xs">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Tải từ Sheet</span>
+          </button>
+          <button id="btnGoogleSheetConfig" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 border border-red-400/50 rounded-lg hover:bg-red-700 transition shadow-xs">
+            <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
+            <span>Liên kết Sheet</span>
+          </button>
+          <button id="btnOpenSheetLink" type="button" title="Mở Google Bảng tính"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-100 bg-emerald-600/85 hover:bg-emerald-500 border border-emerald-300/40 rounded-lg transition shadow-xs">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Mở Bảng tính</span>
+          </button>
+          <button id="btnInstallApp" type="button" title="Thông tin & Cài đặt App Đội Cờ Đỏ"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-slate-900 bg-yellow-400 hover:bg-yellow-300 border border-yellow-200 rounded-lg transition shadow-xs">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+            <span>Cài App</span>
+          </button>
+          <button id="btnExportExcel" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-yellow-400 hover:bg-yellow-300 rounded-lg transition shadow-xs">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Xuất Excel</span>
+          </button>
+          <button id="btnGithubDeploy" type="button" title="Tải mã nguồn & Hướng dẫn đưa lên GitHub Pages"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-800 hover:bg-slate-700 border border-slate-500/60 rounded-lg transition shadow-xs">
+            <i data-lucide="github" class="w-3.5 h-3.5"></i>
+            <span>GitHub</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-4">
+    <!-- Banner cảnh báo >= 3 lần vi phạm -->
+    <section id="alertBanner" class="hidden bg-white/95 backdrop-blur-xs border-2 border-red-500 rounded-2xl p-3.5 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-xs">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-red-700">Cảnh báo sinh viên chạm 3 lần hoặc vượt quá 3 lần vi phạm</h2>
+            <p id="alertBannerText" class="text-xs sm:text-sm text-slate-700 mt-0.5"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+          <button id="btnFilterWarn3" type="button" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+            Cảnh báo 3 lần (<span id="bannerCount3">0</span>)
+          </button>
+          <button id="btnFilterOver3" type="button" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+            Vượt quá 3 lần (<span id="bannerCountOver3">0</span>)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thẻ thống kê KPI -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white/95 backdrop-blur-xs rounded-2xl border border-blue-200/80 border-t-4 border-t-blue-600 p-3.5 shadow-md">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
+          <span>Tổng lượt vi phạm</span>
+          <i data-lucide="clipboard-list" class="w-4 h-4 text-blue-600"></i>
+        </div>
+        <p id="kpiTotalViolations" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">0</p>
+        <p class="text-xs text-slate-500 mt-0.5">Tất cả lỗi đã ghi nhận</p>
+      </div>
+      <div class="bg-white/95 backdrop-blur-xs rounded-2xl border border-blue-200/80 border-t-4 border-t-sky-500 p-3.5 shadow-md">
+        <div class="flex items-center justify-between text-slate-600 text-xs sm:text-sm font-semibold">
+          <span>Sinh viên vi phạm</span>
+          <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
+        </div>
+        <p id="kpiTotalStudents" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">0</p>
+        <p class="text-xs text-slate-500 mt-0.5">Theo mã sinh viên</p>
+      </div>
+      <button type="button" id="cardKpiWarn3" class="text-left bg-white/95 hover:bg-amber-50/70 backdrop-blur-xs rounded-2xl border border-amber-200 border-t-4 border-t-amber-500 p-3.5 shadow-md transition">
+        <div class="flex items-center justify-between text-amber-800 text-xs sm:text-sm font-semibold">
+          <span>Cảnh báo 3 lần</span>
+          <i data-lucide="alert-circle" class="w-4 h-4 text-amber-600"></i>
+        </div>
+        <p id="kpiWarn3Students" class="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-1.5">0</p>
+        <p class="text-xs text-amber-700/80 mt-0.5">Chạm ngưỡng 3/3 lần</p>
+      </button>
+      <button type="button" id="cardKpiOver3" class="text-left bg-white/95 hover:bg-red-50/70 backdrop-blur-xs rounded-2xl border border-red-200 border-t-4 border-t-red-600 p-3.5 shadow-md transition">
+        <div class="flex items-center justify-between text-red-800 text-xs sm:text-sm font-semibold">
+          <span>Vượt quá 3 lần</span>
+          <i data-lucide="shield-alert" class="w-4 h-4 text-red-600"></i>
+        </div>
+        <p id="kpiOver3Students" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1.5">0</p>
+        <p class="text-xs text-red-700/80 mt-0.5">Từ 4 lần trở lên (&gt; 3)</p>
+      </button>
+    </section>
+
+    <!-- Bố cục chính: Cột trái (Form ghi nhận), Cột phải (Bảng theo dõi) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Cột trái: Biểu mẫu ghi nhận vi phạm -->
+      <div id="sectionForm" class="lg:col-span-5 lg:col-start-4 space-y-6 scroll-mt-20">
+        <section class="bg-white/95 backdrop-blur-xs rounded-2xl border border-blue-200/80 border-t-4 border-t-red-600 p-5 shadow-lg">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-red-600 text-white flex items-center justify-center">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </span>
+              <h2 class="text-base font-bold text-slate-900">Ghi nhận vi phạm mới</h2>
+            </div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">Cờ Đỏ</span>
+          </div>
+
+          <form id="violationForm" class="space-y-4">
+            <div>
+              <label for="studentId" class="block text-xs font-semibold text-slate-700 mb-1">Mã sinh viên <span class="text-red-600">*</span></label>
+              <input id="studentId" type="text" list="studentIdList" required placeholder="VD: SV2024001"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 uppercase">
+              <datalist id="studentIdList"></datalist>
+              <div id="liveStudentStatus" class="hidden mt-2 p-2.5 rounded-xl text-xs font-medium flex items-center gap-2"></div>
+            </div>
+
+            <div>
+              <label for="studentName" class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên sinh viên <span class="text-red-600">*</span></label>
+              <input id="studentName" type="text" required placeholder="VD: Nguyễn Văn An"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600">
+            </div>
+
+            <div>
+              <label for="teacherName" class="block text-xs font-semibold text-slate-700 mb-1">Giáo viên quản lí <span class="text-red-600">*</span></label>
+              <select id="teacherName" required
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 bg-white">
+                <option value="">-- Chọn giáo viên quản lí --</option>
+                <option value="Thầy Đăng">Thầy Đăng</option>
+                <option value="Thầy Diễn">Thầy Diễn</option>
+                <option value="Thầy Nam">Thầy Nam</option>
+                <option value="Thầy Vương">Thầy Vương</option>
+                <option value="Thầy Lộc">Thầy Lộc</option>
+                <option value="Cô Uyên">Cô Uyên</option>
+                <option value="Cô Thư">Cô Thư</option>
+                <option value="Cô Mai">Cô Mai</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Loại lỗi vi phạm <span class="text-red-600">*</span></label>
+              <div class="grid grid-cols-1 gap-2" id="violationTypeGroup">
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/70">
+                  <input type="radio" name="violationType" value="Nhuộm tóc" checked class="text-blue-600 focus:ring-blue-600">
+                  <span class="text-sm font-medium text-slate-800">Nhuộm tóc</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/70">
+                  <input type="radio" name="violationType" value="Không đeo thẻ sinh viên" class="text-blue-600 focus:ring-blue-600">
+                  <span class="text-sm font-medium text-slate-800">Không đeo thẻ sinh viên</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-blue-50/50 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50/70">
+                  <input type="radio" name="violationType" value="__OTHER__" class="text-blue-600 focus:ring-blue-600">
+                  <span class="text-sm font-medium text-slate-800">Vi phạm khác (tự nhập)</span>
+                </label>
+              </div>
+              <div id="customViolationWrapper" class="hidden mt-2">
+                <input id="customViolation" type="text" placeholder="Nhập cụ thể lỗi vi phạm khác..."
+                  class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="violationDate" class="block text-xs font-semibold text-slate-700 mb-1">Ngày ghi nhận</label>
+                <input id="violationDate" type="date" required
+                  class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600">
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label for="violationShift" class="block text-xs font-semibold text-slate-700">Ca trực <span class="text-red-600">*</span></label>
+                  <span id="liveShiftClock" class="text-[11px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">--:--</span>
+                </div>
+                <select id="violationShift" required
+                  class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 bg-white">
+                  <option value="Ca 1">Ca 1 (06h10 - 07h40)</option>
+                  <option value="Ca 2">Ca 2 (07h40 - 09h10)</option>
+                  <option value="Ca 3">Ca 3 (09h10 - 10h40)</option>
+                  <option value="Ca 4">Ca 4 (12h10 - 13h40)</option>
+                  <option value="Ca 5">Ca 5 (13h40 - 15h10)</option>
+                  <option value="Ca 6">Ca 6 (15h10 - 16h40)</option>
+                </select>
+                <p id="liveShiftHint" class="text-[11px] text-emerald-700 font-medium mt-1">Tự động nhận diện theo giờ thực</p>
+              </div>
+            </div>
+
+            <div>
+              <label for="violationNote" class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú</label>
+              <input id="violationNote" type="text" placeholder="VD: Cổng A, nhắc nhở"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600">
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 bg-gradient-to-r from-blue-700 via-blue-600 to-red-600 hover:from-blue-800 hover:to-red-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2">
+              <i data-lucide="send" class="w-4 h-4 text-yellow-300"></i>
+              <span>Thêm vi phạm</span>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Cột phải: Bảng dữ liệu & Bộ lọc (ẩn mặc định để chỉ hiện chung khi chọn) -->
+      <div id="sectionList" class="hidden lg:col-span-12 space-y-4 scroll-mt-20">
+        <section class="bg-white/95 backdrop-blur-xs rounded-2xl border border-blue-200/80 border-t-4 border-t-blue-600 shadow-lg overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-blue-700 text-white flex items-center justify-center">
+                  <i id="sectionListIcon" data-lucide="users" class="w-4 h-4"></i>
+                </span>
+                <h2 id="sectionListTitle" class="text-base font-bold text-slate-900">Sinh viên vi phạm</h2>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="text-xs text-slate-600">Ngưỡng: <strong class="text-red-600">3 lần / SV</strong></span>
+              </div>
+            </div>
+
+            <!-- Bộ lọc -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-4 relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="searchInput" type="text" placeholder="Tìm mã SV, họ tên, GV quản lí..."
+                  class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
+              </div>
+              <div class="sm:col-span-3">
+                <select id="filterType" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white">
+                  <option value="ALL">Tất cả loại lỗi</option>
+                  <option value="Nhuộm tóc">Nhuộm tóc</option>
+                  <option value="Không đeo thẻ sinh viên">Không đeo thẻ sinh viên</option>
+                  <option value="OTHER">Các lỗi vi phạm khác</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <select id="filterShift" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white">
+                  <option value="ALL">Tất cả ca trực</option>
+                  <option value="Ca 1">Ca 1 (06h10-07h40)</option>
+                  <option value="Ca 2">Ca 2 (07h40-09h10)</option>
+                  <option value="Ca 3">Ca 3 (09h10-10h40)</option>
+                  <option value="Ca 4">Ca 4 (12h10-13h40)</option>
+                  <option value="Ca 5">Ca 5 (13h40-15h10)</option>
+                  <option value="Ca 6">Ca 6 (15h10-16h40)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-3">
+                <select id="filterThreshold" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white">
+                  <option value="ALL">Mọi mức cảnh báo</option>
+                  <option value="SAFE">Bình thường (1 - 2 lần)</option>
+                  <option value="WARN_3">Cảnh báo 3 lần (3/3)</option>
+                  <option value="OVER_3">Vượt quá 3 lần (&gt; 3)</option>
+                  <option value="AT_RISK">Cảnh báo &ge; 3 lần (Tất cả)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bảng 1: Tổng hợp theo sinh viên -->
+          <div id="viewStudents" class="divide-y divide-slate-100">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-blue-50/70 text-blue-950 text-xs uppercase tracking-wider border-b border-blue-100">
+                    <th class="py-3 px-4 font-bold">Sinh viên</th>
+                    <th class="py-3 px-4 font-bold">Giáo viên quản lí</th>
+                    <th class="py-3 px-4 font-bold">Số lần (Tối đa 3)</th>
+                    <th class="py-3 px-4 font-bold">Mức cảnh báo</th>
+                    <th class="py-3 px-2.5 font-bold text-right w-1 whitespace-nowrap">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="studentTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="studentEmptyState" class="hidden py-12 text-center text-slate-500">
+              <i data-lucide="inbox" class="w-10 h-10 mx-auto text-slate-300 mb-2"></i>
+              <p class="text-sm font-medium">Chưa có sinh viên nào được ghi nhận.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Thanh điều hướng nhanh kiểu App ở dưới cùng -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#071b4a]/95 backdrop-blur-md border-t border-yellow-400/50 text-white px-2 py-1.5 flex items-center justify-around shadow-2xl">
+    <div class="max-w-3xl w-full mx-auto flex items-center justify-around">
+      <button type="button" id="navQuickForm" class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl bg-white/10 text-yellow-300 font-bold text-[11px] sm:text-xs transition">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>Ghi nhận</span>
+      </button>
+      <button type="button" id="navQuickStudents" class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl text-blue-100 hover:text-white font-semibold text-[11px] sm:text-xs transition">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>SV vi phạm</span>
+      </button>
+      <button type="button" id="navQuickSync" class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl text-emerald-300 hover:text-emerald-200 font-semibold text-[11px] sm:text-xs transition">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        <span>Đồng bộ</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-blue-200 overflow-hidden">
+      <div id="modalHeader" class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-2.5">
+          <div id="modalIconWrap" class="w-8 h-8 rounded-lg flex items-center justify-center"></div>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900"></h3>
+        </div>
+        <button id="modalCloseBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 text-sm text-slate-700 space-y-3 max-h-[75vh] overflow-y-auto"></div>
+      <div id="modalFooter" class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Toast thông báo ở góc trên bên phải -->
+  <div id="toast" class="hidden fixed top-4 right-4 z-50 bg-slate-900/95 backdrop-blur-xs text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-2xl border border-yellow-400/60 flex items-center gap-2.5 max-w-[92vw] sm:max-w-md transition-all">
+    <span id="toastIconWrap" class="shrink-0 flex items-center justify-center">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-yellow-400"></i>
+    </span>
+    <span id="toastText" class="leading-snug"></span>
+  </div>
+
+  <script>
+    const MAX_VIOLATIONS = 3;
+    const STORAGE_KEY = 'sv_violations_vlute_v1';
+    const GSHEET_CONFIG_KEY = 'sv_violations_gsheet_config_v1';
+    const TEACHERS = ['Thầy Đăng', 'Thầy Diễn', 'Thầy Nam', 'Thầy Vương', 'Thầy Lộc', 'Cô Uyên', 'Cô Thư', 'Cô Mai'];
+
+    // Cấu hình liên kết Google Bảng tính mặc định
+    const LEGACY_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyqI1b9J2eR4V-cL0e7i5s48y95p88H0j0y2oD7m0w9k6M8R2k0r6U0/exec';
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1kC3i0uqAMJ6YbTR6mHHvaOIpvUC2fEMEcwyC57nFvMY/edit?usp=drivesdk';
+    const DEFAULT_GSHEET_CONFIG = {
+      webhookUrl: 'https://script.google.com/macros/s/AKfycbz4iLniVHmY4hAa2YdXliuU8v9dWQmiLdtg4S4YSKfLo5rIfz3dO-vsDnvIjIWr92Yt/exec',
+      sheetViewUrl: DEFAULT_SHEET_URL
+    };
+
+    const APPS_SCRIPT_CODE = `function getOrCreateSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName("DanhSachViPham");
+  if (!sheet) {
+    sheet = ss.insertSheet("DanhSachViPham");
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Mã lượt", "Ngày", "Mã SV", "Họ tên SV", "Giáo viên quản lí", "Loại lỗi vi phạm", "Ghi chú", "Số lần vi phạm", "Trạng thái"]);
+    sheet.getRange(1, 1, 1, 9).setFontWeight("bold");
+  }
+  return sheet;
+}
+
+function handleRecord_(data) {
+  var sheet = getOrCreateSheet_();
+  if (data.action === "delete") {
+    var lastRow = sheet.getLastRow();
+    var deletedCount = 0;
+    if (lastRow > 1) {
+      var rows = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+      var targetId = String(data.id || "").trim();
+      var targetStudent = String(data.studentId || "").trim().toUpperCase();
+      var targetDate = String(data.date || "").trim();
+      var targetType = String(data.type || "").trim();
+
+      for (var i = rows.length - 1; i >= 0; i--) {
+        var rowId = String(rows[i][0] || "").trim();
+        var rowDate = rows[i][1] instanceof Date
+          ? Utilities.formatDate(rows[i][1], "Asia/Ho_Chi_Minh", "yyyy-MM-dd")
+          : String(rows[i][1] || "").trim();
+        var rowStudent = String(rows[i][2] || "").trim().toUpperCase();
+        var rowType = String(rows[i][5] || "").trim();
+
+        var matchById = targetId !== "" && rowId === targetId;
+        var matchByFields = targetId === "" && targetStudent !== "" &&
+          rowStudent === targetStudent &&
+          (!targetDate || rowDate === targetDate) &&
+          (!targetType || rowType === targetType);
+
+        if (matchById || matchByFields) {
+          sheet.deleteRow(i + 2);
+          deletedCount++;
+          if (matchById) break;
+        }
+      }
+    }
+    return { status: deletedCount > 0 ? "deleted" : "not_found", deletedCount: deletedCount };
+  }
+
+  if (data.id && sheet.getLastRow() > 1) {
+    var existingIds = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+    for (var j = 0; j < existingIds.length; j++) {
+      if (String(existingIds[j][0]) === String(data.id)) {
+        return { status: "duplicate" };
+      }
+    }
+  }
+
+  sheet.appendRow([
+    data.id || "",
+    data.date || "",
+    data.studentId || "",
+    data.studentName || "",
+    data.teacherName || "",
+    data.type || "",
+    data.note || "",
+    data.studentCount || 1,
+    data.warning || ""
+  ]);
+  return { status: "ok" };
+}
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var res = handleRecord_(data);
+    return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  try {
+    var p = (e && e.parameter) ? e.parameter : {};
+    if (p.action === "add" || p.action === "delete") {
+      var res = handleRecord_(p);
+      return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var sheet = getOrCreateSheet_();
+    if (sheet.getLastRow() <= 1) {
+      return ContentService.createTextOutput("[]").setMimeType(ContentService.MimeType.JSON);
+    }
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 7).getValues();
+    var list = rows
+      .filter(function(r) { return r[2] !== ""; })
+      .map(function(r) {
+        return {
+          id: String(r[0]),
+          date: r[1] instanceof Date ? Utilities.formatDate(r[1], "Asia/Ho_Chi_Minh", "yyyy-MM-dd") : String(r[1]),
+          studentId: String(r[2]),
+          studentName: String(r[3]),
+          teacherName: String(r[4]),
+          type: String(r[5]),
+          note: String(r[6] || "")
+        };
+      });
+    return ContentService.createTextOutput(JSON.stringify(list)).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    // Khởi tạo danh sách trống (không có dữ liệu mẫu)
+    let violations = [];
+    let gsheetConfig = { ...DEFAULT_GSHEET_CONFIG };
+    let pendingSubmission = null;
+
+    // DOM refs
+    const form = document.getElementById('violationForm');
+    const studentIdInput = document.getElementById('studentId');
+    const studentNameInput = document.getElementById('studentName');
+    const teacherNameSelect = document.getElementById('teacherName');
+    const customViolationWrapper = document.getElementById('customViolationWrapper');
+    const customViolationInput = document.getElementById('customViolation');
+    const violationDateInput = document.getElementById('violationDate');
+    const violationShiftSelect = document.getElementById('violationShift');
+    const violationNoteInput = document.getElementById('violationNote');
+    const liveStudentStatus = document.getElementById('liveStudentStatus');
+    const gsheetBadge = document.getElementById('gsheetBadge');
+    const btnOpenSheetLink = document.getElementById('btnOpenSheetLink');
+
+    const searchInput = document.getElementById('searchInput');
+    const filterTypeSelect = document.getElementById('filterType');
+    const filterShiftSelect = document.getElementById('filterShift');
+    const filterThresholdSelect = document.getElementById('filterThreshold');
+    const sectionListTitle = document.getElementById('sectionListTitle');
+    const sectionListIcon = document.getElementById('sectionListIcon');
+    const liveShiftClock = document.getElementById('liveShiftClock');
+    const liveShiftHint = document.getElementById('liveShiftHint');
+
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalIconWrap = document.getElementById('modalIconWrap');
+    const modalBody = document.getElementById('modalBody');
+    const modalFooter = document.getElementById('modalFooter');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+    function getTodayIsoDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    const SHIFT_OPTIONS = [
+      { value: 'Ca 1', label: 'Ca 1 (06h10-07h40)', startMin: 6 * 60 + 10, endMin: 7 * 60 + 40 },
+      { value: 'Ca 2', label: 'Ca 2 (07h40-09h10)', startMin: 7 * 60 + 40, endMin: 9 * 60 + 10 },
+      { value: 'Ca 3', label: 'Ca 3 (09h10-10h40)', startMin: 9 * 60 + 10, endMin: 10 * 60 + 40 },
+      { value: 'Ca 4', label: 'Ca 4 (12h10-13h40)', startMin: 12 * 60 + 10, endMin: 13 * 60 + 40 },
+      { value: 'Ca 5', label: 'Ca 5 (13h40-15h10)', startMin: 13 * 60 + 40, endMin: 15 * 60 + 10 },
+      { value: 'Ca 6', label: 'Ca 6 (15h10-16h40)', startMin: 15 * 60 + 10, endMin: 16 * 60 + 40 }
+    ];
+
+    let isShiftManuallyOverridden = false;
+
+    function detectRealtimeShiftInfo(dateObj = new Date()) {
+      const total = dateObj.getHours() * 60 + dateObj.getMinutes();
+      for (const item of SHIFT_OPTIONS) {
+        if (total >= item.startMin && total < item.endMin) {
+          return { shift: item.value, inSession: true, label: item.label };
+        }
+      }
+      if (total < 7 * 60 + 40) return { shift: 'Ca 1', inSession: false, label: 'Ca 1 (06h10-07h40)' };
+      if (total < 9 * 60 + 10) return { shift: 'Ca 2', inSession: false, label: 'Ca 2 (07h40-09h10)' };
+      if (total < 12 * 60 + 10) return { shift: 'Ca 3', inSession: false, label: 'Ca 3 (09h10-10h40)' };
+      if (total < 13 * 60 + 40) return { shift: 'Ca 4', inSession: false, label: 'Ca 4 (12h10-13h40)' };
+      if (total < 15 * 60 + 10) return { shift: 'Ca 5', inSession: false, label: 'Ca 5 (13h40-15h10)' };
+      return { shift: 'Ca 6', inSession: false, label: 'Ca 6 (15h10-16h40)' };
+    }
+
+    function getShiftByHourMinute(hour, minute = 0) {
+      const d = new Date();
+      d.setHours(hour, minute, 0, 0);
+      return detectRealtimeShiftInfo(d).shift;
+    }
+
+    function getCurrentShift() {
+      return detectRealtimeShiftInfo(new Date()).shift;
+    }
+
+    function syncRealtimeShift(forceAuto = false) {
+      const now = new Date();
+      const info = detectRealtimeShiftInfo(now);
+      if (liveShiftClock) {
+        liveShiftClock.textContent = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      }
+      if (forceAuto) {
+        isShiftManuallyOverridden = false;
+      }
+      if (!isShiftManuallyOverridden && violationShiftSelect) {
+        violationShiftSelect.value = info.shift;
+      }
+      if (liveShiftHint) {
+        if (isShiftManuallyOverridden) {
+          liveShiftHint.className = 'text-[11px] text-amber-700 font-medium mt-1';
+          liveShiftHint.textContent = `Đã chọn thủ công (Giờ thực: ${info.shift})`;
+        } else {
+          liveShiftHint.className = 'text-[11px] text-emerald-700 font-medium mt-1';
+          liveShiftHint.textContent = info.inSession
+            ? `Đang trong khung giờ ${info.label}`
+            : `Tự động theo giờ thực: ${info.label}`;
+        }
+      }
+    }
+
+    function getViolationShift(entry) {
+      if (!entry) return getCurrentShift();
+      const validShifts = SHIFT_OPTIONS.map(s => s.value);
+      if (entry.shift && validShifts.includes(entry.shift)) {
+        return entry.shift;
+      }
+      const timeStr = formatViolationTimeLabel(entry);
+      const m = timeStr.match(/^(\d{1,2}):(\d{2})/);
+      if (m) {
+        return getShiftByHourMinute(parseInt(m[1], 10), parseInt(m[2], 10));
+      }
+      const h = extractViolationHour(entry);
+      if (h !== null) return getShiftByHourMinute(h, 0);
+      return 'Ca 1';
+    }
+
+    function getShiftBadge(shift) {
+      const found = SHIFT_OPTIONS.find(s => s.value === shift);
+      const text = found ? found.label : shift;
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(text)}</span>`;
+    }
+
+    function normalizeDateString(raw) {
+      const str = String(raw || '').trim();
+      if (!str) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = String(parsed.getMonth() + 1).padStart(2, '0');
+        const d = String(parsed.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      return str;
+    }
+
+    // Trích xuất giờ (0..23) và hiển thị giờ ghi nhận từ bản ghi vi phạm
+    function extractViolationHour(entry) {
+      if (!entry) return null;
+      const rawCandidates = [entry.createdAt, entry.timestamp, entry.time, entry.date, entry.id];
+      for (const cand of rawCandidates) {
+        if (!cand) continue;
+        const s = String(cand);
+        const timeMatch = s.match(/(?:T|\s|^)(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        if (timeMatch) {
+          const h = parseInt(timeMatch[1], 10);
+          if (h >= 0 && h <= 23) return h;
+        }
+        if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) return d.getHours();
+        }
+      }
+      return null;
+    }
+
+    function formatViolationTimeLabel(entry) {
+      if (!entry) return '';
+      if (entry.timeLabel) return String(entry.timeLabel);
+      const rawCandidates = [entry.createdAt, entry.timestamp, entry.time];
+      for (const cand of rawCandidates) {
+        if (!cand) continue;
+        const m = String(cand).match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
+        if (m) return m[1];
+      }
+      const h = extractViolationHour(entry);
+      if (h !== null) {
+        return `${String(h).padStart(2, '0')}:00`;
+      }
+      return '';
+    }
+
+    function loadGsheetConfig() {
+      try {
+        const raw = localStorage.getItem(GSHEET_CONFIG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            const cleanedWebhook = String(parsed.webhookUrl || '').trim().replace(/\.+$/, '');
+            const isLegacy = !cleanedWebhook || cleanedWebhook === LEGACY_WEBHOOK_URL;
+            const rawSheetUrl = String(parsed.sheetViewUrl || '').trim();
+            const isOldPlaceholder = !rawSheetUrl || rawSheetUrl.includes('1Z7t1k4A0c1E6i8J9n2O4p7Q9r1S3t5V7w9X1y3Z5a7B');
+            gsheetConfig = {
+              webhookUrl: isLegacy ? DEFAULT_GSHEET_CONFIG.webhookUrl : cleanedWebhook,
+              sheetViewUrl: isOldPlaceholder ? DEFAULT_SHEET_URL : rawSheetUrl
+            };
+          }
+        }
+      } catch (e) {
+        gsheetConfig = { ...DEFAULT_GSHEET_CONFIG };
+      }
+      updateGsheetStatusUI();
+    }
+
+    function saveGsheetConfig() {
+      try {
+        localStorage.setItem(GSHEET_CONFIG_KEY, JSON.stringify(gsheetConfig));
+      } catch (e) {
+        // Ignore
+      }
+      updateGsheetStatusUI();
+    }
+
+    function updateGsheetStatusUI() {
+      const hasWebApp = gsheetConfig.webhookUrl && gsheetConfig.webhookUrl.includes('/exec');
+      if (hasWebApp) {
+        gsheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+        gsheetBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Trực tuyến</span>';
+      } else {
+        gsheetBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40';
+        gsheetBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Ngoại tuyến</span>';
+      }
+
+      if (gsheetConfig.sheetViewUrl && gsheetConfig.sheetViewUrl.startsWith('https://')) {
+        btnOpenSheetLink.classList.remove('hidden');
+      } else {
+        btnOpenSheetLink.classList.add('hidden');
+      }
+    }
+
+    function syncViolationTypeUI() {
+      const checked = document.querySelector('input[name="violationType"]:checked');
+      const isOther = checked && checked.value === '__OTHER__';
+      if (customViolationWrapper) {
+        customViolationWrapper.classList.toggle('hidden', !isOther);
+      }
+      if (customViolationInput) {
+        customViolationInput.required = Boolean(isOther);
+      }
+    }
+
+    function openModal({ title = '', icon = 'info', iconClass = 'bg-blue-100 text-blue-700', bodyHtml = '', footerHtml = '' }) {
+      modalTitle.textContent = title;
+      modalIconWrap.className = `w-8 h-8 rounded-lg flex items-center justify-center ${iconClass}`;
+      modalIconWrap.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4"></i>`;
+      modalBody.innerHTML = bodyHtml;
+      modalFooter.innerHTML = footerHtml;
+      modalOverlay.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeModal() {
+      modalOverlay.classList.add('hidden');
+      modalBody.innerHTML = '';
+      modalFooter.innerHTML = '';
+      pendingSubmission = null;
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toastEl = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const toastIconWrap = document.getElementById('toastIconWrap');
+      if (!toastEl || !toastText) return;
+
+      toastText.textContent = message;
+      if (toastIconWrap) {
+        if (type === 'error') {
+          toastIconWrap.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4 text-red-400"></i>';
+        } else if (type === 'loading') {
+          toastIconWrap.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 text-sky-400 animate-spin"></i>';
+        } else {
+          toastIconWrap.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 text-yellow-400"></i>';
+        }
+      }
+      toastEl.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, type === 'loading' ? 6000 : 3200);
+    }
+
+    function copyTextFallback(text) {
+      return new Promise(resolve => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {
+          // Ignore
+        }
+        resolve();
+      });
+    }
+
+    function openStudentDetailModal(studentId) {
+      const key = String(studentId || '').trim().toUpperCase();
+      const items = violations
+        .filter(v => v.studentId.trim().toUpperCase() === key)
+        .sort((a, b) => b.date.localeCompare(a.date));
+      if (items.length === 0) return;
+
+      const latest = items[0];
+      const st = getStatusInfo(items.length);
+      const rowsHtml = items.map(v => {
+        const tLbl = formatViolationTimeLabel(v);
+        const shiftLabel = getViolationShift(v);
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                ${getViolationTypeBadge(v.type)}
+                ${getShiftBadge(shiftLabel)}
+                <span class="text-xs text-slate-500 font-mono">${escapeHtml(v.date)}${tLbl ? ` • ${escapeHtml(tLbl)}` : ''}</span>
+              </div>
+              <div class="text-xs text-slate-600 mt-1">GV quản lí: <strong>${escapeHtml(v.teacherName)}</strong></div>
+              ${v.note ? `<div class="text-xs text-slate-500 mt-0.5">Ghi chú: ${escapeHtml(v.note)}</div>` : ''}
+            </div>
+            <button type="button" data-modal-delete-log="${escapeHtml(v.id)}" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition shrink-0" title="Xóa lượt này">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      openModal({
+        title: `Chi tiết vi phạm: ${latest.studentName}`,
+        icon: 'user-check',
+        iconClass: 'bg-blue-100 text-blue-700',
+        bodyHtml: `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+            <div>
+              <div class="text-xs text-slate-500 font-mono">Mã SV: <strong>${escapeHtml(key)}</strong></div>
+              <div class="text-xs text-slate-600 mt-0.5">GV quản lí: <strong>${escapeHtml(latest.teacherName)}</strong></div>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${st.badgeClass}">${st.label}</span>
+          </div>
+          <div class="space-y-2.5">${rowsHtml}</div>
+        `,
+        footerHtml: `<button type="button" id="btnCloseDetailModal" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl">Đóng</button>`
+      });
+
+      document.getElementById('btnCloseDetailModal')?.addEventListener('click', closeModal);
+      modalBody.querySelectorAll('button[data-modal-delete-log]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const logId = btn.getAttribute('data-modal-delete-log');
+          closeModal();
+          await handleDeleteViolation(logId);
+        });
+      });
+    }
+
+    async function commitViolation(entry) {
+      violations.push(entry);
+      saveLocalData();
+      renderTables();
+
+      const newCount = violations.filter(v => v.studentId.toUpperCase() === entry.studentId).length;
+      studentIdInput.value = '';
+      studentNameInput.value = '';
+      violationNoteInput.value = '';
+      customViolationInput.value = '';
+      syncRealtimeShift(true);
+      liveStudentStatus.classList.add('hidden');
+      syncViolationTypeUI();
+
+      showToast(`Đã lưu vi phạm (${newCount}/${MAX_VIOLATIONS}) cho ${entry.studentName}. Đang gửi lên Google Bảng tính...`, 'loading');
+      const sent = await sendViolationToGoogleSheet(entry, newCount);
+      if (sent) {
+        showToast(`Đã ghi nhận và chuyển lên Google Bảng tính (${entry.studentName}: ${newCount}/${MAX_VIOLATIONS})!`);
+      } else {
+        showToast('Đã lưu trên máy. Chưa gửi được lên Google Bảng tính, hãy kiểm tra kết nối.', 'error');
+      }
+    }
+
+    // Event Listeners
+    violationShiftSelect?.addEventListener('change', () => {
+      isShiftManuallyOverridden = true;
+      syncRealtimeShift(false);
+    });
+
+    document.querySelectorAll('input[name="violationType"]').forEach(radio => {
+      radio.addEventListener('change', () => {
+        syncViolationTypeUI();
+        if (radio.value === '__OTHER__' && radio.checked) {
+          customViolationInput?.focus();
+        }
+      });
+    });
+
+    studentIdInput?.addEventListener('input', updateLiveStudentPreview);
+    searchInput?.addEventListener('input', renderTables);
+    filterTypeSelect?.addEventListener('change', renderTables);
+    filterShiftSelect?.addEventListener('change', renderTables);
+    filterThresholdSelect?.addEventListener('change', renderTables);
+
+    form?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const sId = studentIdInput.value.trim().toUpperCase();
+      const sName = studentNameInput.value.trim();
+      const tName = teacherNameSelect.value.trim();
+      const checkedRadio = document.querySelector('input[name="violationType"]:checked');
+      const vType = checkedRadio
+        ? (checkedRadio.value === '__OTHER__' ? customViolationInput.value.trim() : checkedRadio.value)
+        : '';
+      const vDate = normalizeDateString(violationDateInput.value) || getTodayIsoDate();
+      const vShift = violationShiftSelect?.value || getCurrentShift();
+      const vNote = violationNoteInput.value.trim();
+
+      if (!sId || !sName || !tName || !vType) {
+        showToast('Vui lòng nhập đầy đủ thông tin bắt buộc.', 'error');
+        return;
+      }
+
+      const now = new Date();
+      const entry = {
+        id: 'VP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+        studentId: sId,
+        studentName: sName,
+        teacherName: tName,
+        type: vType,
+        date: vDate,
+        shift: vShift,
+        createdAt: now.toISOString(),
+        timeLabel: now.toLocaleTimeString('vi-VN', { hour12: false }),
+        note: vNote
+      };
+
+      const existingCount = violations.filter(v => v.studentId.toUpperCase() === sId).length;
+      if (existingCount >= MAX_VIOLATIONS) {
+        pendingSubmission = entry;
+        openModal({
+          title: 'Cảnh báo vượt ngưỡng vi phạm',
+          icon: 'alert-triangle',
+          iconClass: 'bg-red-100 text-red-700',
+          bodyHtml: `
+            <p>Sinh viên <strong>${escapeHtml(sName)}</strong> (<span class="font-mono">${escapeHtml(sId)}</span>) đã có <strong>${existingCount}/${MAX_VIOLATIONS}</strong> lần vi phạm.</p>
+            <p class="text-xs text-slate-600">Ghi nhận thêm lượt này sẽ nâng tổng số lên <strong>${existingCount + 1}/${MAX_VIOLATIONS}</strong> lần. Bạn có chắc muốn tiếp tục lưu?</p>
+          `,
+          footerHtml: `
+            <button type="button" id="btnCancelOverLimit" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold rounded-xl">Hủy</button>
+            <button type="button" id="btnConfirmOverLimit" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl">Vẫn lưu vi phạm</button>
+          `
+        });
+        document.getElementById('btnCancelOverLimit')?.addEventListener('click', closeModal);
+        document.getElementById('btnConfirmOverLimit')?.addEventListener('click', async () => {
+          const toCommit = pendingSubmission;
+          closeModal();
+          if (toCommit) await commitViolation(toCommit);
+        });
+        return;
+      }
+
+      await commitViolation(entry);
+    });
+
+    document.getElementById('studentTableBody')?.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      const sId = btn.getAttribute('data-id');
+      if (!sId) return;
+
+      if (action === 'detail') {
+        openStudentDetailModal(sId);
+      } else if (action === 'quick-fill') {
+        openStandaloneSection('form');
+        studentIdInput.value = sId;
+        updateLiveStudentPreview();
+        studentIdInput.focus();
+      }
+    });
+
+    // Điều hướng giữa 2 mục độc lập: Ghi nhận (form) | SV vi phạm (students)
+    const sectionFormEl = document.getElementById('sectionForm');
+    const sectionListEl = document.getElementById('sectionList');
+    const navQuickFormBtn = document.getElementById('navQuickForm');
+    const navQuickStudentsBtn = document.getElementById('navQuickStudents');
+
+    function setNavButtonActive(btn, active) {
+      if (!btn) return;
+      if (active) {
+        btn.className = 'flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl bg-white/15 text-yellow-300 font-bold text-[11px] sm:text-xs transition shadow-xs';
+      } else {
+        btn.className = 'flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-xl text-blue-100 hover:text-white font-semibold text-[11px] sm:text-xs transition';
+      }
+    }
+
+    function openStandaloneSection(sectionName) {
+      sectionFormEl?.classList.toggle('hidden', sectionName !== 'form');
+      sectionListEl?.classList.toggle('hidden', sectionName !== 'students');
+
+      setNavButtonActive(navQuickFormBtn, sectionName === 'form');
+      setNavButtonActive(navQuickStudentsBtn, sectionName === 'students');
+
+      if (sectionName === 'form') {
+        syncRealtimeShift(true);
+      } else if (sectionName === 'students' && sectionListTitle) {
+        sectionListTitle.textContent = 'Sinh viên vi phạm';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    navQuickFormBtn?.addEventListener('click', () => openStandaloneSection('form'));
+    navQuickStudentsBtn?.addEventListener('click', () => openStandaloneSection('students'));
+
+    function openStudentsWithThreshold(thresholdValue) {
+      if (filterThresholdSelect) filterThresholdSelect.value = thresholdValue;
+      renderTables();
+      openStandaloneSection('students');
+    }
+
+    document.getElementById('cardKpiWarn3')?.addEventListener('click', () => openStudentsWithThreshold('WARN_3'));
+    document.getElementById('cardKpiOver3')?.addEventListener('click', () => openStudentsWithThreshold('OVER_3'));
+    document.getElementById('btnFilterWarn3')?.addEventListener('click', () => openStudentsWithThreshold('WARN_3'));
+    document.getElementById('btnFilterOver3')?.addEventListener('click', () => openStudentsWithThreshold('OVER_3'));
+
+    // Thu gọn / Mở rộng thanh tiêu đề
+    const btnToggleHeader = document.getElementById('btnToggleHeader');
+    const headerCollapsibleBody = document.getElementById('headerCollapsibleBody');
+    const toggleHeaderText = document.getElementById('toggleHeaderText');
+    const toggleHeaderIcon = document.getElementById('toggleHeaderIcon');
+
+    function setHeaderCollapsed(collapsed) {
+      if (headerCollapsibleBody) {
+        headerCollapsibleBody.classList.toggle('hidden', collapsed);
+      }
+      if (btnToggleHeader) {
+        btnToggleHeader.setAttribute('aria-expanded', String(!collapsed));
+      }
+      if (toggleHeaderText) {
+        toggleHeaderText.textContent = collapsed ? 'Mở rộng' : 'Thu gọn';
+      }
+      if (toggleHeaderIcon) {
+        toggleHeaderIcon.setAttribute('data-lucide', collapsed ? 'chevron-down' : 'chevron-up');
+      }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    btnToggleHeader?.addEventListener('click', () => {
+      const isCurrentlyHidden = headerCollapsibleBody?.classList.contains('hidden');
+      setHeaderCollapsed(!isCurrentlyHidden);
+    });
+
+    // Các nút đồng bộ, cấu hình Sheet, xuất Excel, cài App
+    document.getElementById('btnSyncFromSheet')?.addEventListener('click', () => loadData(true));
+    document.getElementById('navQuickSync')?.addEventListener('click', () => loadData(true));
+    document.getElementById('btnGoogleSheetConfig')?.addEventListener('click', openGoogleSheetModal);
+    btnOpenSheetLink?.addEventListener('click', () => {
+      const targetUrl = gsheetConfig.sheetViewUrl || DEFAULT_SHEET_URL;
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    function exportViolationsToExcel(selectedDate = '') {
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện xuất Excel chưa sẵn sàng.', 'error');
+        return;
+      }
+      const targetList = selectedDate
+        ? violations.filter(v => normalizeDateString(v.date) === selectedDate)
+        : violations;
+
+      if (targetList.length === 0) {
+        showToast(
+          selectedDate
+            ? `Không có lượt vi phạm nào trong ngày ${selectedDate}.`
+            : 'Chưa có dữ liệu vi phạm để xuất Excel.',
+          'error'
+        );
+        return;
+      }
+
+      const rows = targetList.map((v, idx) => {
+        const shiftVal = getViolationShift(v);
+        const shiftOption = SHIFT_OPTIONS.find(s => s.value === shiftVal);
+        const shiftText = shiftOption ? shiftOption.label : shiftVal;
+        const noteByShift = v.note ? `${shiftText} - ${v.note}` : shiftText;
+        return {
+          'STT': idx + 1,
+          'Mã lượt': v.id,
+          'Ngày': v.date,
+          'Ca trực': shiftText,
+          'Giờ ghi nhận': formatViolationTimeLabel(v) || '',
+          'Mã SV': v.studentId,
+          'Họ tên SV': v.studentName,
+          'Giáo viên quản lí': v.teacherName,
+          'Loại lỗi vi phạm': v.type,
+          'Ghi chú': noteByShift
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'ViPham');
+      const fileTag = selectedDate || `TatCa_${getTodayIsoDate()}`;
+      XLSX.writeFile(wb, `CoDo_VLUTE_ViPham_${fileTag}.xlsx`);
+      showToast(`Đã tải xuống tệp Excel (${targetList.length} lượt vi phạm).`);
+    }
+
+    document.getElementById('btnExportExcel')?.addEventListener('click', () => {
+      if (violations.length === 0) {
+        showToast('Chưa có dữ liệu vi phạm để xuất Excel.', 'error');
+        return;
+      }
+      const today = getTodayIsoDate();
+      const availableDates = [...new Set(violations.map(v => normalizeDateString(v.date)).filter(Boolean))].sort().reverse();
+      const quickChipsHtml = availableDates.slice(0, 6).map(d => {
+        const count = violations.filter(v => normalizeDateString(v.date) === d).length;
+        return `<button type="button" data-pick-export-date="${escapeHtml(d)}" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">${escapeHtml(d)} (${count})</button>`;
+      }).join('');
+
+      openModal({
+        title: 'Xuất tệp Excel theo ngày',
+        icon: 'download',
+        iconClass: 'bg-yellow-100 text-amber-700',
+        bodyHtml: `
+          <div>
+            <label for="exportExcelDateInput" class="block text-xs font-semibold text-slate-700 mb-1">Chọn ngày cần tải về máy</label>
+            <input id="exportExcelDateInput" type="date" value="${escapeHtml(today)}"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+          ${quickChipsHtml ? `
+            <div>
+              <p class="text-xs font-semibold text-slate-600 mb-1.5">Ngày có dữ liệu gần đây (bấm để chọn nhanh):</p>
+              <div class="flex flex-wrap gap-1.5">${quickChipsHtml}</div>
+            </div>
+          ` : ''}
+        `,
+        footerHtml: `
+          <button type="button" id="btnCancelExportExcel" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl">Hủy</button>
+          <button type="button" id="btnExportAllDates" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold rounded-xl">Tải tất cả (${violations.length})</button>
+          <button type="button" id="btnConfirmExportByDate" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl">Tải theo ngày</button>
+        `
+      });
+
+      const dateInput = document.getElementById('exportExcelDateInput');
+      modalBody.querySelectorAll('button[data-pick-export-date]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          if (dateInput) dateInput.value = chip.getAttribute('data-pick-export-date') || '';
+        });
+      });
+
+      document.getElementById('btnCancelExportExcel')?.addEventListener('click', closeModal);
+      document.getElementById('btnExportAllDates')?.addEventListener('click', () => {
+        closeModal();
+        exportViolationsToExcel('');
+      });
+      document.getElementById('btnConfirmExportByDate')?.addEventListener('click', () => {
+        const chosen = normalizeDateString(dateInput?.value || '');
+        if (!chosen) {
+          showToast('Vui lòng chọn ngày cần xuất Excel.', 'error');
+          return;
+        }
+        closeModal();
+        exportViolationsToExcel(chosen);
+      });
+    });
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    document.getElementById('btnInstallApp')?.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        return;
+      }
+      openModal({
+        title: 'Cài đặt App Đội Cờ Đỏ VLUTE',
+        icon: 'smartphone',
+        iconClass: 'bg-yellow-100 text-amber-700',
+        bodyHtml: `
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-blue-50 border border-blue-200">
+            <canvas id="modalLogoCanvas" width="96" height="96" class="w-14 h-14 rounded-xl bg-white p-1 border border-yellow-400 shrink-0"></canvas>
+            <div>
+              <div class="font-bold text-slate-900">Cờ Đỏ VLUTE</div>
+              <div class="text-xs text-slate-600">Ứng dụng ghi nhận sinh viên vi phạm</div>
+            </div>
+          </div>
+          <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1.5">
+            <li><strong>Trên Android (Chrome):</strong> Nhấn biểu tượng menu <strong>⋮</strong> &rarr; chọn <strong>Thêm vào màn hình chính / Cài đặt ứng dụng</strong>.</li>
+            <li><strong>Trên iPhone/iPad (Safari):</strong> Nhấn nút <strong>Chia sẻ</strong> &rarr; chọn <strong>Thêm vào MH chính</strong>.</li>
+          </ul>
+        `,
+        footerHtml: `<button type="button" id="btnCloseInstallModal" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-xl">Đã hiểu</button>`
+      });
+      const modalLogo = document.getElementById('modalLogoCanvas');
+      if (modalLogo) drawCoDoLogoOnCanvas(modalLogo);
+      document.getElementById('btnCloseInstallModal')?.addEventListener('click', closeModal);
+    });
+
+    function downloadIndexHtmlForGithub() {
+      try {
+        const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Đã tải xuống tệp index.html để đưa lên GitHub!');
+      } catch (err) {
+        showToast('Không thể tải tệp HTML tự động.', 'error');
+      }
+    }
+
+    document.getElementById('btnGithubDeploy')?.addEventListener('click', () => {
+      openModal({
+        title: 'Đưa ứng dụng lên GitHub Pages',
+        icon: 'github',
+        iconClass: 'bg-slate-800 text-white',
+        bodyHtml: `
+          <div class="space-y-3 text-xs sm:text-sm text-slate-700">
+            <p>Ứng dụng này được đóng gói gọn trong <strong>1 tệp duy nhất (<code class="px-1.5 py-0.5 bg-slate-100 rounded text-blue-700 font-mono">index.html</code>)</strong>, rất thuận tiện để lưu trữ và chạy miễn phí trên <strong>GitHub Pages</strong>:</p>
+            <ol class="list-decimal pl-5 space-y-1.5 text-xs text-slate-700">
+              <li>Bấm nút <strong>Tải tệp index.html</strong> bên dưới để lưu mã nguồn mới nhất về máy.</li>
+              <li>Truy cập <a href="https://github.com/new" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-semibold underline">github.com/new</a>, tạo kho lưu trữ (Repository) mới ở chế độ <strong>Public</strong> (ví dụ: <code class="font-mono bg-slate-100 px-1 rounded">codo-vlute</code>).</li>
+              <li>Chọn <strong>Add file &rarr; Upload files</strong>, tải tệp <code class="font-mono bg-slate-100 px-1 rounded">index.html</code> vừa tải về lên và bấm <strong>Commit changes</strong>.</li>
+              <li>Vào mục <strong>Settings &rarr; Pages</strong>, ở phần <em>Branch</em> chọn <strong>main</strong> &rarr; nhấn <strong>Save</strong> để nhận liên kết web công khai chia sẻ cho Đội Cờ Đỏ.</li>
+            </ol>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" id="btnCloseGithubModal" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl">Đóng</button>
+          <a href="https://github.com/new" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold rounded-xl">Mở GitHub</a>
+          <button type="button" id="btnDownloadHtmlGithub" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-bold rounded-xl">Tải tệp index.html</button>
+        `
+      });
+
+      document.getElementById('btnCloseGithubModal')?.addEventListener('click', closeModal);
+      document.getElementById('btnDownloadHtmlGithub')?.addEventListener('click', () => {
+        downloadIndexHtmlForGithub();
+      });
+    });
+
+    modalCloseBtn?.addEventListener('click', closeModal);
+    modalOverlay?.addEventListener('click', e => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    // Vẽ biểu tượng Đội Cờ Đỏ VLUTE lên Canvas & cấu hình PWA Manifest
+    function drawCoDoLogoOnCanvas(canvas) {
+      if (!canvas || !canvas.getContext) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+
+      // Nền tròn trắng viền đỏ
+      ctx.beginPath();
+      ctx.arc(cx, cy, w * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, w * 0.03);
+      ctx.strokeStyle = '#dc2626';
+      ctx.stroke();
+
+      // Hình thoi xanh lá biểu trưng
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - h * 0.27);
+      ctx.lineTo(cx + w * 0.26, cy - h * 0.01);
+      ctx.lineTo(cx, cy + h * 0.25);
+      ctx.lineTo(cx - w * 0.26, cy - h * 0.01);
+      ctx.closePath();
+      ctx.fillStyle = '#16a34a';
+      ctx.fill();
+
+      // Ngọn lửa đỏ phía trên
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - h * 0.25);
+      ctx.bezierCurveTo(cx - w * 0.06, cy - h * 0.18, cx - w * 0.05, cy - h * 0.11, cx, cy - h * 0.08);
+      ctx.bezierCurveTo(cx + w * 0.05, cy - h * 0.11, cx + w * 0.06, cy - h * 0.18, cx, cy - h * 0.25);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+
+      // Dải băng xanh dương "CỜ ĐỎ"
+      ctx.beginPath();
+      ctx.moveTo(w * 0.14, h * 0.74);
+      ctx.quadraticCurveTo(cx, h * 0.66, w * 0.86, h * 0.74);
+      ctx.lineTo(w * 0.82, h * 0.86);
+      ctx.quadraticCurveTo(cx, h * 0.78, w * 0.18, h * 0.86);
+      ctx.closePath();
+      ctx.fillStyle = '#0284c7';
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.round(w * 0.095)}px Inter, Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CỜ ĐỎ', cx, h * 0.775);
+    }
+
+    function setupPwaAppManifest() {
+      drawCoDoLogoOnCanvas(document.getElementById('splashLogoCanvas'));
+      drawCoDoLogoOnCanvas(document.getElementById('headerLogoCanvas'));
+      try {
+        const iconCanvas = document.createElement('canvas');
+        iconCanvas.width = 192;
+        iconCanvas.height = 192;
+        drawCoDoLogoOnCanvas(iconCanvas);
+        const iconDataUrl = iconCanvas.toDataURL('image/png');
+        const appleIcon = document.getElementById('appleTouchIcon');
+        if (appleIcon) appleIcon.href = iconDataUrl;
+
+        const manifest = {
+          name: 'Cờ Đỏ VLUTE — Ghi Nhận Vi Phạm',
+          short_name: 'Cờ Đỏ VLUTE',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0a2666',
+          theme_color: '#0a2666',
+          icons: [{ src: iconDataUrl, sizes: '192x192', type: 'image/png' }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('appManifestLink');
+        if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+      } catch (e) {
+        // Bỏ qua trong môi trường sandbox hạn chế Blob URL
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getStatusInfo(count) {
+      if (count > MAX_VIOLATIONS) {
+        return {
+          label: `Vượt ngưỡng (${count}/${MAX_VIOLATIONS})`,
+          badgeClass: 'bg-red-100 text-red-800 border border-red-300 pulse-alert'
+        };
+      }
+      if (count === MAX_VIOLATIONS) {
+        return {
+          label: `Chạm ngưỡng (${count}/${MAX_VIOLATIONS})`,
+          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300'
+        };
+      }
+      return {
+        label: `Bình thường (${count}/${MAX_VIOLATIONS})`,
+        badgeClass: 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+      };
+    }
+
+    function getViolationTypeBadge(type) {
+      if (type === 'Nhuộm tóc') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200">${escapeHtml(type)}</span>`;
+      }
+      if (type === 'Không đeo thẻ sinh viên') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">${escapeHtml(type)}</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(type)}</span>`;
+    }
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(violations));
+      } catch (e) {
+        // Bỏ qua nếu bộ nhớ đầy
+      }
+    }
+
+    async function loadData(showNotify = false) {
+      let loadedFromLocal = false;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            violations = parsed.map(item => ({
+              id: String(item.id || ('v_' + Math.random().toString(36).slice(2, 8))),
+              studentId: String(item.studentId || '').trim().toUpperCase(),
+              studentName: String(item.studentName || '').trim(),
+              teacherName: String(item.teacherName || '').trim(),
+              type: String(item.type || '').trim(),
+              date: normalizeDateString(item.date) || getTodayIsoDate(),
+              shift: item.shift || '',
+              createdAt: item.createdAt || '',
+              timeLabel: item.timeLabel || '',
+              note: String(item.note || '').trim()
+            })).filter(v => v.studentId && v.studentName);
+            loadedFromLocal = true;
+          }
+        }
+      } catch (e) {
+        loadedFromLocal = false;
+      }
+
+      const webhookUrl = String(gsheetConfig.webhookUrl || '').trim();
+      if (webhookUrl && webhookUrl.includes('/exec')) {
+        try {
+          const res = await fetch(`${webhookUrl}?t=${Date.now()}`, { method: 'GET' });
+          if (res.ok) {
+            const remoteData = await res.json();
+            if (Array.isArray(remoteData)) {
+              const localMap = new Map(violations.map(v => [String(v.id), v]));
+              violations = remoteData
+                .filter(r => r && (r.studentId || r['Mã SV']))
+                .map(r => {
+                  const id = String(r.id || r['Mã lượt'] || ('v_' + Math.random().toString(36).slice(2, 8)));
+                  const prev = localMap.get(id);
+                  const rawNote = String(r.note || r['Ghi chú'] || '').trim();
+                  let parsedShift = prev?.shift || r.shift || r['Ca trực'] || '';
+                  let cleanNote = rawNote;
+                  const shiftTagMatch = rawNote.match(/^\[(Ca [1-6])\]\s*(.*)$/);
+                  if (shiftTagMatch) {
+                    if (!parsedShift) parsedShift = shiftTagMatch[1];
+                    cleanNote = shiftTagMatch[2];
+                  }
+                  return {
+                    id,
+                    studentId: String(r.studentId || r['Mã SV'] || '').trim().toUpperCase(),
+                    studentName: String(r.studentName || r['Họ tên SV'] || '').trim(),
+                    teacherName: String(r.teacherName || r['Giáo viên quản lí'] || '').trim(),
+                    type: String(r.type || r['Loại lỗi vi phạm'] || '').trim(),
+                    date: normalizeDateString(r.date || r['Ngày']) || getTodayIsoDate(),
+                    shift: parsedShift,
+                    createdAt: prev?.createdAt || r.createdAt || '',
+                    timeLabel: prev?.timeLabel || r.timeLabel || '',
+                    note: cleanNote
+                  };
+                });
+              saveLocalData();
+              renderTables();
+              if (showNotify) {
+                showToast(`Đã đồng bộ ${violations.length} lượt vi phạm từ Google Bảng tính.`);
+              }
+              return true;
+            }
+          }
+        } catch (err) {
+          if (showNotify) {
+            showToast(loadedFromLocal ? 'Đang dùng dữ liệu trên máy (chưa tải được từ Sheet).' : 'Không thể kết nối Google Bảng tính.', 'error');
+          }
+        }
+      } else if (showNotify) {
+        showToast(loadedFromLocal ? 'Đã tải dữ liệu lưu trên máy.' : 'Chưa cấu hình liên kết Google Bảng tính.', loadedFromLocal ? 'success' : 'error');
+      }
+      return false;
+    }
+
+    async function sendViolationToGoogleSheet(entry, studentCount) {
+      const webhookUrl = String(gsheetConfig.webhookUrl || '').trim();
+      if (!webhookUrl || !webhookUrl.includes('/exec')) return false;
+
+      const warningLabel = studentCount > MAX_VIOLATIONS
+        ? `Vượt quá 3 lần (${studentCount}/${MAX_VIOLATIONS})`
+        : (studentCount === MAX_VIOLATIONS ? `Cảnh báo 3 lần (${studentCount}/${MAX_VIOLATIONS})` : `Bình thường (${studentCount}/${MAX_VIOLATIONS})`);
+
+      const shiftVal = getViolationShift(entry);
+      const shiftPrefix = `[${shiftVal}]`;
+      const noteWithShift = entry.note ? `${shiftPrefix} ${entry.note}` : shiftPrefix;
+
+      const payload = {
+        action: 'add',
+        id: entry.id,
+        date: entry.date,
+        shift: shiftVal,
+        studentId: entry.studentId,
+        studentName: entry.studentName,
+        teacherName: entry.teacherName,
+        type: entry.type,
+        note: noteWithShift,
+        studentCount,
+        warning: warningLabel
+      };
+
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function handleDeleteViolation(logId) {
+      const target = violations.find(v => String(v.id) === String(logId));
+      if (!target) return;
+
+      violations = violations.filter(v => String(v.id) !== String(logId));
+      saveLocalData();
+      renderTables();
+      showToast(`Đã xóa lượt vi phạm của ${target.studentName}.`);
+
+      const webhookUrl = String(gsheetConfig.webhookUrl || '').trim();
+      if (webhookUrl && webhookUrl.includes('/exec')) {
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'delete',
+              id: target.id,
+              studentId: target.studentId,
+              date: target.date,
+              type: target.type
+            })
+          });
+        } catch (e) {
+          // Bỏ qua lỗi mạng khi xóa ngầm
+        }
+      }
+    }
+
+    function updateLiveStudentPreview() {
+      const sId = studentIdInput.value.trim().toUpperCase();
+      const datalistEl = document.getElementById('studentIdList');
+      if (datalistEl) {
+        const uniqueIds = [...new Set(violations.map(v => v.studentId))];
+        datalistEl.innerHTML = uniqueIds.map(id => `<option value="${escapeHtml(id)}"></option>`).join('');
+      }
+
+      if (!sId) {
+        liveStudentStatus.classList.add('hidden');
+        return;
+      }
+
+      const matched = violations.filter(v => v.studentId.toUpperCase() === sId);
+      if (matched.length === 0) {
+        liveStudentStatus.className = 'mt-2 p-2.5 rounded-xl text-xs font-medium bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-2';
+        liveStudentStatus.innerHTML = `<i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i><span>Mã SV mới: lần vi phạm đầu tiên (0/${MAX_VIOLATIONS}).</span>`;
+        liveStudentStatus.classList.remove('hidden');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        return;
+      }
+
+      const latest = matched[matched.length - 1];
+      if (!studentNameInput.value.trim() && latest.studentName) {
+        studentNameInput.value = latest.studentName;
+      }
+      if (!teacherNameSelect.value && latest.teacherName && TEACHERS.includes(latest.teacherName)) {
+        teacherNameSelect.value = latest.teacherName;
+      }
+
+      const st = getStatusInfo(matched.length);
+      liveStudentStatus.className = `mt-2 p-2.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 ${st.badgeClass}`;
+      liveStudentStatus.innerHTML = `
+        <span>${escapeHtml(latest.studentName)} &bull; Đã vi phạm <strong>${matched.length}/${MAX_VIOLATIONS}</strong> lần</span>
+        <span>${st.label}</span>
+      `;
+      liveStudentStatus.classList.remove('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function renderTables() {
+      const searchQ = (searchInput?.value || '').trim().toLowerCase();
+      const typeFilter = filterTypeSelect?.value || 'ALL';
+      const shiftFilter = filterShiftSelect?.value || 'ALL';
+      const thresholdFilter = filterThresholdSelect?.value || 'ALL';
+
+      const matchesFilterItem = item => {
+        if (shiftFilter !== 'ALL' && getViolationShift(item) !== shiftFilter) {
+          return false;
+        }
+        if (typeFilter === 'ALL') return true;
+        if (typeFilter === 'OTHER') {
+          return item.type !== 'Nhuộm tóc' && item.type !== 'Không đeo thẻ sinh viên';
+        }
+        return item.type === typeFilter;
+      };
+
+      const byStudent = new Map();
+      violations.forEach(v => {
+        const key = v.studentId.trim().toUpperCase();
+        if (!byStudent.has(key)) {
+          byStudent.set(key, {
+            studentId: key,
+            studentName: v.studentName,
+            teacherName: v.teacherName,
+            items: []
+          });
+        }
+        const group = byStudent.get(key);
+        group.studentName = v.studentName || group.studentName;
+        group.teacherName = v.teacherName || group.teacherName;
+        group.items.push(v);
+      });
+
+      const allStudents = [...byStudent.values()];
+      const warn3Students = allStudents.filter(s => s.items.length === MAX_VIOLATIONS);
+      const over3Students = allStudents.filter(s => s.items.length > MAX_VIOLATIONS);
+      const warnStudents = allStudents.filter(s => s.items.length >= MAX_VIOLATIONS);
+
+      document.getElementById('kpiTotalViolations').textContent = violations.length;
+      document.getElementById('kpiTotalStudents').textContent = allStudents.length;
+      const kpiWarn3El = document.getElementById('kpiWarn3Students');
+      const kpiOver3El = document.getElementById('kpiOver3Students');
+      if (kpiWarn3El) kpiWarn3El.textContent = warn3Students.length;
+      if (kpiOver3El) kpiOver3El.textContent = over3Students.length;
+
+      const bannerCount3El = document.getElementById('bannerCount3');
+      const bannerCountOver3El = document.getElementById('bannerCountOver3');
+      if (bannerCount3El) bannerCount3El.textContent = warn3Students.length;
+      if (bannerCountOver3El) bannerCountOver3El.textContent = over3Students.length;
+
+      const alertBanner = document.getElementById('alertBanner');
+      const alertBannerText = document.getElementById('alertBannerText');
+      if (warnStudents.length > 0) {
+        const namesPreview = warnStudents
+          .slice(0, 3)
+          .map(s => `${s.studentName} (${s.studentId}: ${s.items.length} lần)`)
+          .join(', ');
+        alertBannerText.textContent = `Cảnh báo 3 lần: ${warn3Students.length} SV • Vượt quá 3 lần: ${over3Students.length} SV (${namesPreview}${warnStudents.length > 3 ? '...' : ''}).`;
+        alertBanner.classList.remove('hidden');
+      } else {
+        alertBanner.classList.add('hidden');
+      }
+
+      const filteredStudents = allStudents.filter(s => {
+        const cnt = s.items.length;
+        if (thresholdFilter === 'SAFE' && cnt >= MAX_VIOLATIONS) return false;
+        if (thresholdFilter === 'WARN_3' && cnt !== MAX_VIOLATIONS) return false;
+        if (thresholdFilter === 'OVER_3' && cnt <= MAX_VIOLATIONS) return false;
+        if (thresholdFilter === 'AT_RISK' && cnt < MAX_VIOLATIONS) return false;
+
+        const hasMatchingViolation = s.items.some(matchesFilterItem);
+        if (!hasMatchingViolation) return false;
+
+        if (searchQ) {
+          const hay = `${s.studentId} ${s.studentName} ${s.teacherName}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      }).sort((a, b) => b.items.length - a.items.length || a.studentId.localeCompare(b.studentId));
+
+      const studentTableBody = document.getElementById('studentTableBody');
+      const studentEmptyState = document.getElementById('studentEmptyState');
+
+      if (filteredStudents.length === 0) {
+        studentTableBody.innerHTML = '';
+        studentEmptyState.classList.remove('hidden');
+      } else {
+        studentEmptyState.classList.add('hidden');
+        studentTableBody.innerHTML = filteredStudents.map(s => {
+          const cnt = s.items.length;
+          const st = getStatusInfo(cnt);
+          return `
+            <tr class="hover:bg-blue-50/40 transition">
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-900">${escapeHtml(s.studentName)}</div>
+                <div class="text-xs font-mono text-slate-500">${escapeHtml(s.studentId)}</div>
+              </td>
+              <td class="py-3 px-4 text-slate-700 font-medium">${escapeHtml(s.teacherName)}</td>
+              <td class="py-3 px-4 font-extrabold ${cnt > MAX_VIOLATIONS ? 'text-red-600' : (cnt === MAX_VIOLATIONS ? 'text-amber-600' : 'text-slate-800')}">${cnt} / ${MAX_VIOLATIONS}</td>
+              <td class="py-3 px-4">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${st.badgeClass}">${st.label}</span>
+              </td>
+              <td class="py-3 px-2.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-action="detail" data-id="${escapeHtml(s.studentId)}" class="px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition">Chi tiết</button>
+                  <button type="button" data-action="quick-fill" data-id="${escapeHtml(s.studentId)}" class="px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition">+ Vi phạm</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      updateLiveStudentPreview();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function openGoogleSheetModal() {
+      openModal({
+        title: 'Cấu hình liên kết Google Bảng tính',
+        icon: 'sheet',
+        iconClass: 'bg-emerald-100 text-emerald-700',
+        bodyHtml: `
+          <div>
+            <label for="cfgWebhookUrl" class="block text-xs font-semibold text-slate-700 mb-1">Google Apps Script Web App URL (/exec)</label>
+            <input id="cfgWebhookUrl" type="url" value="${escapeHtml(gsheetConfig.webhookUrl)}" placeholder="https://script.google.com/macros/s/.../exec"
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 font-mono">
+          </div>
+          <div>
+            <label for="cfgSheetViewUrl" class="block text-xs font-semibold text-slate-700 mb-1">Liên kết xem Google Sheet (tùy chọn)</label>
+            <input id="cfgSheetViewUrl" type="url" value="${escapeHtml(gsheetConfig.sheetViewUrl)}" placeholder="https://docs.google.com/spreadsheets/d/..."
+              class="w-full px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 font-mono">
+          </div>
+          <div class="pt-1">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-slate-700">Mã Apps Script mẫu (nếu cần cập nhật)</span>
+              <button type="button" id="btnCopyScriptCode" class="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg">Sao chép mã</button>
+            </div>
+            <pre class="p-2.5 bg-slate-900 text-slate-100 rounded-xl text-[11px] overflow-x-auto max-h-40">${escapeHtml(APPS_SCRIPT_CODE)}</pre>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" id="btnCancelSheetCfg" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold rounded-xl">Hủy</button>
+          <button type="button" id="btnSaveSheetCfg" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl">Lưu cấu hình</button>
+        `
+      });
+
+      document.getElementById('btnCancelSheetCfg')?.addEventListener('click', closeModal);
+      document.getElementById('btnCopyScriptCode')?.addEventListener('click', async () => {
+        await copyTextFallback(APPS_SCRIPT_CODE);
+        showToast('Đã sao chép mã Apps Script.');
+      });
+      document.getElementById('btnSaveSheetCfg')?.addEventListener('click', () => {
+        const wUrl = document.getElementById('cfgWebhookUrl').value.trim().replace(/\.+$/, '');
+        const vUrl = document.getElementById('cfgSheetViewUrl').value.trim();
+        gsheetConfig = {
+          webhookUrl: wUrl || DEFAULT_GSHEET_CONFIG.webhookUrl,
+          sheetViewUrl: vUrl
+        };
+        saveGsheetConfig();
+        closeModal();
+        showToast('Đã lưu cấu hình Google Bảng tính.');
+        loadData(true);
+      });
+    }
+
+    // Khởi chạy ứng dụng
+    setupPwaAppManifest();
+    setHeaderCollapsed(true);
+    openStandaloneSection('form');
+    violationDateInput.value = getTodayIsoDate();
+    syncRealtimeShift(true);
+    setInterval(() => syncRealtimeShift(false), 1000);
+    syncViolationTypeUI();
+    loadGsheetConfig();
+    renderTables();
+    loadData().then(() => {
+      renderTables();
+    });
+  </script>
+</body>
+</html>
